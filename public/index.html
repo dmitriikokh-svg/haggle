@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Haggle — bargain with an AI merchant</title>
+  <meta name="description" content="A tiny haggling game. Vesko, an AI merchant running on Gonka inference, remembers every deal you've made.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>HAGGLE</h1>
+    <p>Get everything on your list before sundown. Vesko never sells below his price, but his price depends on you.</p>
+  </header>
+
+  <main class="game">
+      <canvas id="scene" width="160" height="100" aria-label="Vesko's shop"></canvas>
+      <div class="shelf" id="shelf" aria-label="Items for sale"></div>
+      <div class="log" id="log" aria-live="polite"></div>
+      <form class="say" id="say">
+        <input id="input" maxlength="300" autocomplete="off" placeholder="Say something to Vesko…" disabled>
+        <button type="submit" id="send" disabled>Say</button>
+      </form>
+      <div class="quick">
+        <button type="button" id="walk" disabled>Walk away</button>
+        <span id="usage"></span>
+      </div>
+
+    <aside class="panel">
+      <section>
+        <h2>Purse</h2>
+        <p class="gold"><span id="gold">60</span> gold</p>
+      </section>
+      <section class="p-list">
+        <h2>Your list</h2>
+        <ul class="list" id="list"></ul>
+      </section>
+      <section>
+        <h2>Vesko's mood</h2>
+        <div class="meter"><div id="mood-bar"></div></div>
+        <p class="hint" id="mood-word">—</p>
+      </section>
+      <section class="p-sundown">
+        <h2>Sundown</h2>
+        <div class="turns" id="turns"></div>
+      </section>
+      <section class="p-memory">
+        <h2>Vesko remembers</h2>
+        <ul class="memory" id="memory"><li class="hint">Nothing yet. Make an impression.</li></ul>
+        <button type="button" class="link" id="forget">Make him forget me</button>
+      </section>
+    </aside>
+  </main>
+
+  <div class="end" id="end" hidden>
+    <div class="end-card">
+      <h2 id="end-title"></h2>
+      <p id="end-text"></p>
+      <dl id="end-stats"></dl>
+      <button type="button" id="again">Visit again</button>
+    </div>
+  </div>
+
+  <footer class="foot">
+    A community game built on <a href="https://gonka.ai" target="_blank" rel="noopener">Gonka</a> inference. Vesko is played by an open model; the shop's server checks every deal, so tricks won't get you a ring for 1 gold.
+  </footer>
+</body>
+</html>
