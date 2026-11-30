@@ -21,7 +21,11 @@ createServer(async (req, res) => {
   let body = "";
   for await (const c of req) body += c;
   const { messages, response_format, model } = JSON.parse(body);
-  // MOCK_BUSY_MODEL=<id>: that model is always at capacity.
+  // MOCK_BUSY_MODEL=<id>: 429 model_concurrency. MOCK_DOWN_MODEL=<id>: 503.
+  if (process.env.MOCK_DOWN_MODEL === model) {
+    res.writeHead(503, { "Content-Type": "application/json" });
+    return res.end(JSON.stringify({ error: { message: "all hosts are at capacity" } }));
+  }
   if (process.env.MOCK_BUSY_MODEL === model) {
     res.writeHead(429, { "Content-Type": "application/json", "Retry-After": "1" });
     return res.end(JSON.stringify({ error: { code: "model_concurrency", message: "This model is at concurrency capacity." } }));

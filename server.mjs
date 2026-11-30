@@ -18,8 +18,8 @@ const cfg = {
   baseUrl: (process.env.GONKA_BASE_URL ?? "").replace(/\/+$/, ""),
   apiKey: process.env.GONKA_API_KEY ?? "",
   model: process.env.GONKA_MODEL ?? "",
-  // Used for a turn when the main model answers "at capacity".
-  fallbackModel: process.env.GONKA_FALLBACK_MODEL ?? "",
+  // Tried in order when the main model answers "at capacity" (comma-separated).
+  fallbackModels: (process.env.GONKA_FALLBACK_MODEL ?? "").split(",").map((m) => m.trim()).filter(Boolean),
   ratePerHour: Number(process.env.RATE_LIMIT_PER_HOUR ?? 150),
   trustProxy: process.env.TRUST_PROXY === "1",
   timeoutMs: Number(process.env.UPSTREAM_TIMEOUT_MS ?? 60_000),
@@ -75,7 +75,7 @@ createServer(async (req, res) => {
     if (!res.headersSent) json(res, 500, { error: "Internal error" });
   }
 }).listen(cfg.port, cfg.host, () => {
-  console.log(`Haggle on http://${cfg.host}:${cfg.port} — model ${cfg.model}${cfg.fallbackModel ? ` (fallback ${cfg.fallbackModel})` : ""} via ${cfg.baseUrl}`);
+  console.log(`Haggle on http://${cfg.host}:${cfg.port} — model ${cfg.model}${cfg.fallbackModels.length ? ` (fallback ${cfg.fallbackModels.join(", ")})` : ""} via ${cfg.baseUrl}`);
 });
 
 // --- one turn of conversation ----------------------------------------------------
@@ -183,8 +183,11 @@ function parseJson(text) {
 }
 
 async function callModel(messages) {
-  let model = cfg.model;
+  const models = [cfg.model, ...cfg.fallbackModels];
+  let idx = 0;
+  let rounds = 1;
   for (let attempt = 1; ; attempt++) {
+    const model = models[idx];
     const body = { model, messages, temperature: 0.8, max_tokens: cfg.maxTokens };
     if (useExtras) {
       body.response_format = { type: "json_object" };
@@ -218,18 +221,23 @@ async function callModel(messages) {
       useExtras = false;
       continue;
     }
-    if (res.status === 429 && code === "model_concurrency" && cfg.fallbackModel && model !== cfg.fallbackModel) {
-      console.error(`${model} is at capacity; asking ${cfg.fallbackModel} instead`);
-      model = cfg.fallbackModel;
+    // "This model is at concurrency capacity" (429) or "all hosts are at
+    // capacity" (503): try the next model, then wait and go round again.
+    const busy = (res.status === 429 && code === "model_concurrency") || res.status === 502 || res.status === 503 || res.status === 504;
+    if (busy && idx < models.length - 1) {
+      idx++;
+      console.error(`${model} is busy; asking ${models[idx]} instead`);
       continue;
     }
-    if (res.status === 429 && code === "model_concurrency" && attempt < cfg.busyRetries) {
-      await new Promise((r) => setTimeout(r, Math.min(Math.max(Number(res.headers.get("retry-after")) || 4, 2), 15) * 1000));
+    if (busy && rounds < cfg.busyRetries) {
+      rounds++;
+      idx = 0;
+      await new Promise((r) => setTimeout(r, Math.min(Math.max(Number(res.headers.get("retry-after")) || 3, 2), 10) * 1000));
       continue;
     }
     reason = reason.split(/(?<=\.)\s/)[0];
     const userMessage =
-      res.status === 429 && code === "model_concurrency" ? "The model is at capacity right now. Try again in a minute."
+      busy ? "Every model is busy right now. Try again in a minute."
       : res.status === 429 ? "Too many requests to the model. Try again in a minute."
       : res.status === 402 ? "The shop's token purse is empty."
       : `The model API returned ${res.status}${reason ? `: ${reason}` : ""}.`;

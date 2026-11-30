@@ -42,7 +42,7 @@ A turn is about 1,500 tokens (the prompt with the shop and the last 16 lines of 
 
 ## Models
 
-Any chat model on your broker works. Fast ones feel better in a game: try `zai-org/GLM-5.3-Flash` or `deepseek-ai/DeepSeek-V4-Flash-0731` on Dahl. Set `GONKA_FALLBACK_MODEL` and a busy main model is no longer an error: the turn goes to the fallback. The server asks for JSON mode and switches visible reasoning off. If the broker rejects those options, it drops them once and carries on.
+Any chat model on your broker works. Fast ones feel better in a game: try `zai-org/GLM-5.3-Flash` or `deepseek-ai/DeepSeek-V4-Flash-0731` on Dahl. Set `GONKA_FALLBACK_MODEL` (one or more, comma-separated) and a busy model is no longer an error: the turn goes to the next one in the list. The server asks for JSON mode and switches visible reasoning off. If the broker rejects those options, it drops them once and carries on.
 
 ## Deploy
 
@@ -62,11 +62,11 @@ Behind a proxy, set `TRUST_PROXY=1` so the rate limit sees real client IPs.
 | `GONKA_BASE_URL` | — | Broker's OpenAI-compatible base URL, ending in `/v1` |
 | `GONKA_API_KEY` | — | Broker API key |
 | `GONKA_MODEL` | — | Model ID as the broker lists it |
-| `GONKA_FALLBACK_MODEL` | — | Asked instead when the main model answers 429 `model_concurrency` |
+| `GONKA_FALLBACK_MODEL` | — | Comma-separated models tried in order when the main one is at capacity (429 `model_concurrency` or 5xx) |
 | `RATE_LIMIT_PER_HOUR` | `150` | Turns per client per hour |
 | `MAX_OUTPUT_TOKENS` | `1200` | |
 | `MODEL_EXTRAS` | `1` | Ask for JSON mode and no reasoning; `0` to never send them |
-| `BUSY_RETRIES` | `3` | Attempts when the model is at capacity (429 `model_concurrency`) |
+| `BUSY_RETRIES` | `3` | Rounds through all models when every one is busy, waiting `Retry-After` between rounds |
 | `UPSTREAM_TIMEOUT_MS` | `60000` | |
 | `TRUST_PROXY` | `0` | Use `X-Forwarded-For` for the client IP |
 
